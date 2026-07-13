@@ -1,6 +1,7 @@
 package lk.inventoty.dao;
 
 import lk.inventoty.entity.Product;
+import lk.inventoty.entity.Supplier;
 import lk.inventoty.util.HibernateUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -10,27 +11,23 @@ public class ProductDAO {
 
     public boolean saveOrUpdateProducts(List<Product> invoiceProducts) {
         boolean isSuccess = false;
-        org.hibernate.Session session = null;
 
         try {
             for (Product invProduct : invoiceProducts) {
 
-
-                session = lk.inventoty.util.HibernateUtil.getSessionFactory().openSession();
-                String hql = "from Product where name = :pname";
-                Product existingProduct = session.createQuery(hql, Product.class)
-                        .setParameter("pname", invProduct.getName())
-                        .uniqueResult();
-                session.close();
+                Product existingProduct;
+                try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+                    String hql = "from Product where name = :pname";
+                    existingProduct = session.createQuery(hql, Product.class)
+                            .setParameter("pname", invProduct.getName())
+                            .uniqueResult();
+                }
 
                 if (existingProduct != null) {
-
                     System.out.println("🔄 Product found. Updating stock for: " + invProduct.getName());
                     updateProductStock(invProduct.getName(), invProduct.getQuantity());
                 } else {
-
                     System.out.println("➕ New Product found. Saving to database: " + invProduct.getName());
-
 
                     if (invProduct.getMinStockLevel() == 0) {
                         invProduct.setMinStockLevel(10);
@@ -53,6 +50,13 @@ public class ProductDAO {
         Transaction transaction = null;
         try {
             transaction = session.beginTransaction();
+
+
+            if (product.getSupplier() != null && product.getSupplier().getId() != 0) {
+                Supplier supplierRef = session.load(Supplier.class, product.getSupplier().getId());
+                product.setSupplier(supplierRef);
+            }
+
             session.save(product);
             transaction.commit();
         } catch (Exception e) {
@@ -70,21 +74,18 @@ public class ProductDAO {
         try {
             transaction = session.beginTransaction();
 
-
             String hql = "from Product where name = :pname";
             Product product = session.createQuery(hql, Product.class)
                     .setParameter("pname", productName)
                     .uniqueResult();
 
             if (product != null) {
-                // current stock
                 int currentQty = product.getQuantity();
                 product.setQuantity(currentQty + addedQuantity);
 
-                session.update(product); // Database එක Update කිරීම
+                session.update(product);
                 System.out.println("🚀 Stock Updated for: " + productName + " | New Qty: " + product.getQuantity());
 
-                // 💡 (Low Stock Alert)
                 if (product.getQuantity() <= product.getMinStockLevel()) {
                     System.out.println("⚠️ LOW STOCK ALERT: " + productName + " needs restructuring!");
                     // email  Method  Call

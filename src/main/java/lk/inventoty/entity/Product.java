@@ -20,10 +20,10 @@ public class Product {
     private double price;
 
     @Column(name = "min_stock_level", columnDefinition = "int default 10")
-    private int minStockLevel;
+    private int minStockLevel=10;
 
     // Many Products belong to One Supplier
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "supplier_id")
     private Supplier supplier;
 

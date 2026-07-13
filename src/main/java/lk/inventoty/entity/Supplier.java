@@ -1,5 +1,8 @@
 package lk.inventoty.entity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import javax.persistence.*;
+import javax.xml.bind.annotation.XmlTransient;
 import java.util.List;
 
 @Entity
@@ -19,11 +22,12 @@ public class Supplier {
     @Column(name = "phone", length = 20)
     private String phone;
 
-
-    @OneToMany(mappedBy = "supplier", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore
+    @XmlTransient
+    @OneToMany(mappedBy = "supplier")
     private List<Product> products;
 
-    // Default Constructor (Hibernate එකට මේක අනිවාර්යයෙන්ම ඕනේ)
+
     public Supplier() {}
 
     // Getters and Setters
